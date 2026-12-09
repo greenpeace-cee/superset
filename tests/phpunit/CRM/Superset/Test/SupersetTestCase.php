@@ -1,6 +1,5 @@
 <?php
 
-use Civi\Api4\ACL;
 use Civi\Api4\Contact;
 use Civi\Api4\SupersetDashboard;
 use Civi\Test\CiviEnvBuilder;
@@ -38,10 +37,16 @@ abstract class CRM_Superset_Test_SupersetTestCase extends TestCase implements He
     parent::tearDown();
   }
 
-  protected function createDashboard(string $title): array {
+  /**
+   * @param string $title
+   * @param string[] $permissions
+   *   Users with any of these may view the dashboard.
+   */
+  protected function createDashboard(string $title, array $permissions = []): array {
     return SupersetDashboard::create(FALSE)
       ->addValue('title', $title)
       ->addValue('embed_id', self::randomEmbedId())
+      ->addValue('permission', $permissions)
       ->execute()
       ->first();
   }
@@ -62,22 +67,6 @@ abstract class CRM_Superset_Test_SupersetTestCase extends TestCase implements He
     CRM_Core_Session::singleton()->set('userID', $contactId);
     CRM_Core_Config::singleton()->userPermissionClass->permissions = $permissions;
     return $contactId;
-  }
-
-  /**
-   * Allow a contact to view a dashboard.
-   */
-  protected function grantDashboard(array $dashboard, int $contactId): void {
-    ACL::create(FALSE)
-      ->addValue('name', "View {$dashboard['title']}")
-      ->addValue('deny', FALSE)
-      ->addValue('entity_table', 'civicrm_contact')
-      ->addValue('entity_id', $contactId)
-      ->addValue('is_active', TRUE)
-      ->addValue('object_table', 'civicrm_superset_dashboard')
-      ->addValue('object_id', $dashboard['id'])
-      ->addValue('operation', 'View')
-      ->execute();
   }
 
   /**

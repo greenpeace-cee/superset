@@ -32,10 +32,9 @@ class CRM_Superset_GuestTokenTest extends CRM_Superset_Test_SupersetTestCase {
   }
 
   public function testRequestsTokenForViewableDashboards(): void {
-    $granted = $this->createDashboard('Granted');
-    $this->createDashboard('Not granted');
-    $contactId = $this->logInAs(['list superset dashboards']);
-    $this->grantDashboard($granted, $contactId);
+    $granted = $this->createDashboard('Granted', ['access CiviEvent']);
+    $this->createDashboard('Not granted', ['access CiviMail']);
+    $this->logInAs(['access superset dashboards', 'access CiviEvent']);
 
     $result = SupersetDashboard::guestToken()->execute();
 
@@ -75,7 +74,7 @@ class CRM_Superset_GuestTokenTest extends CRM_Superset_Test_SupersetTestCase {
     // Nothing listens on port 9: a request there fails.
     Civi::settings()->set('superset_base_url', 'http://127.0.0.1:9');
     Civi::settings()->set('superset_api_url', self::$superset->getUrl());
-    $this->logInAs(['list superset dashboards']);
+    $this->logInAs(['access superset dashboards']);
 
     SupersetDashboard::guestToken()->execute();
 
@@ -86,7 +85,7 @@ class CRM_Superset_GuestTokenTest extends CRM_Superset_Test_SupersetTestCase {
   }
 
   public function testReusesAccessToken(): void {
-    $this->logInAs(['list superset dashboards']);
+    $this->logInAs(['access superset dashboards']);
 
     SupersetDashboard::guestToken()->execute();
     SupersetDashboard::guestToken()->execute();
@@ -97,7 +96,7 @@ class CRM_Superset_GuestTokenTest extends CRM_Superset_Test_SupersetTestCase {
     );
   }
 
-  public function testRequiresListPermission(): void {
+  public function testRequiresAccessPermission(): void {
     $this->logInAs(['access CiviCRM']);
 
     $denied = FALSE;

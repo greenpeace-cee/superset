@@ -8,7 +8,7 @@ return [
   'getInfo' => fn() => [
     'title' => E::ts('Superset Dashboard'),
     'title_plural' => E::ts('Superset Dashboards'),
-    'description' => E::ts('FIXME'),
+    'description' => E::ts('A Superset dashboard embedded in CiviCRM'),
     'log' => TRUE,
     'label_field' => 'title',
   ],
@@ -26,6 +26,7 @@ return [
       'title' => E::ts('Title'),
       'sql_type' => 'varchar(255)',
       'input_type' => 'Text',
+      'required' => TRUE,
       'description' => E::ts('Title of the dashboard as displayed to users'),
       'input_attrs' => [
         'size' => '40',
@@ -39,6 +40,19 @@ return [
       'description' => E::ts('External dashboard ID used to embed in applications'),
       'input_attrs' => [
         'size' => '40',
+      ],
+    ],
+    'permission' => [
+      'title' => E::ts('Permissions'),
+      'sql_type' => 'text',
+      'input_type' => 'Select',
+      'description' => E::ts('Users with any of these permissions may view the dashboard'),
+      'serialize' => CRM_Core_DAO::SERIALIZE_JSON,
+      'input_attrs' => [
+        'multiple' => TRUE,
+      ],
+      'pseudoconstant' => [
+        'callback' => ['CRM_Superset_BAO_SupersetDashboard', 'getPermissionOptions'],
       ],
     ],
   ],

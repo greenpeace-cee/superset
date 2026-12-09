@@ -12,7 +12,7 @@
   "server_route": "civicrm/superset/dashboard/manage",
   "is_public": false,
   "permission": [
-    "administer CiviCRM"
+    "administer superset"
   ],
   "permission_operator": "AND",
   "redirect": "civicrm/superset-dashboards",

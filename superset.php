@@ -4,6 +4,7 @@ require_once 'superset.civix.php';
 // phpcs:disable
 use CRM_Superset_ExtensionUtil as E;
 // phpcs:enable
+use Civi\Api4\SupersetDashboard;
 
 /**
  * Implements hook_civicrm_config().
@@ -60,19 +61,55 @@ function superset_civicrm_enable(): void {
 //  _superset_civix_navigationMenu($menu);
 //}
 
+/**
+ * Implements hook_civicrm_permission().
+ *
+ * @link https://docs.civicrm.org/dev/en/latest/hooks/hook_civicrm_permission
+ */
 function superset_civicrm_permission(&$permissions): void {
-  $permissions['list superset dashboards'] = [
-    'label' => E::ts('Superset: List dashboards'),
-    'description' => E::ts('Superset: View a list of all dashboards'),
+  $permissions['access superset dashboards'] = [
+    'label' => E::ts('Superset: access dashboards'),
+    'description' => E::ts("View the dashboards that require one of the user's permissions"),
+    'implied_by' => ['administer superset', 'view all superset dashboards'],
   ];
+  $permissions['view all superset dashboards'] = [
+    'label' => E::ts('Superset: view all dashboards'),
+    'description' => E::ts('View every dashboard, whatever permissions it requires'),
+    'implied_by' => ['administer superset'],
+  ];
+  $permissions['administer superset'] = [
+    'label' => E::ts('Superset: administer'),
+    'description' => E::ts('Manage dashboards and settings, and view all dashboards'),
+  ];
+}
 
-  $permissions['access all superset dashboards'] = [
-    'label' => E::ts('Superset: Access all dashboards'),
-    'description' => E::ts('Superset: Embed and display all Superset dashboards'),
-  ];
+/**
+ * Implements hook_civicrm_permissionList().
+ *
+ * Adds a virtual permission `@superset:<id>` for each dashboard, e.g. for its
+ * menu item.
+ */
+function superset_civicrm_permissionList(&$permissions): void {
+  $dashboards = SupersetDashboard::get(FALSE)
+    ->addSelect('id', 'title')
+    ->execute();
+  foreach ($dashboards as $dashboard) {
+    $permissions[CRM_Superset_BAO_SupersetDashboard::VIRTUAL_PERMISSION_PREFIX . $dashboard['id']] = [
+      'group' => 'superset',
+      'title' => E::ts('Superset: %1', [1 => $dashboard['title']]),
+      'description' => E::ts('Users who may view this dashboard'),
+    ];
+  }
+}
 
-  $permissions['administer superset dashboards'] = [
-    'label' => E::ts('Superset: Administer dashboards'),
-    'description' => E::ts('Superset: Create/update/delete Superset dashboards'),
-  ];
+/**
+ * Implements hook_civicrm_permission_check().
+ *
+ * Grants `@superset:<id>` to users who may view the dashboard.
+ */
+function superset_civicrm_permission_check($permission, &$granted, $contactId): void {
+  $prefix = CRM_Superset_BAO_SupersetDashboard::VIRTUAL_PERMISSION_PREFIX;
+  if (str_starts_with($permission, $prefix) && strlen($permission) > strlen($prefix)) {
+    $granted = CRM_Superset_BAO_SupersetDashboard::checkViewAccess((int) substr($permission, strlen($prefix)), $contactId ? (int) $contactId : NULL);
+  }
 }

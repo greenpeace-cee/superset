@@ -17,16 +17,9 @@ class CRM_Superset_Page_SupersetDashboards extends CRM_Core_Page {
     ]);
 
     // Get viewable dashboard IDs
-    $user_id = CRM_Core_Session::getLoggedInContactID();
-    $viewable_dashboards = CRM_Superset_BAO_SupersetDashboard::getViewableForUser($user_id);
-    $embed_ids = array_map(fn ($db) => $db['embed_id'], $viewable_dashboards);
-
-    // List dashboards
-    $result = Api4\SupersetDashboard::get(FALSE)->execute();
     $dashboards = [];
-
-    foreach ($result as $dashboard) {
-      $dashboard['viewable'] = in_array($dashboard['embed_id'], $embed_ids, TRUE);
+    foreach (Api4\SupersetDashboard::get()->execute() as $dashboard) {
+      $dashboard['viewable'] = TRUE;
       $dashboards[] = $dashboard;
     }
 

@@ -76,9 +76,11 @@ class SupersetGuestTokenAction extends Generic\BasicGetAction {
   }
 
   private static function embeddableDashboardIDs($user_id) {
-      $dashboards = \CRM_Superset_BAO_SupersetDashboard::getViewableForUser($user_id);
-
-      return array_map(fn ($db) => $db['embed_id'], $dashboards);
+      return SupersetDashboard::get(FALSE)
+        ->addSelect('embed_id')
+        ->addWhere('id', 'IN', \CRM_Superset_BAO_SupersetDashboard::getViewableIds($user_id) ?: [0])
+        ->execute()
+        ->column('embed_id');
   }
 
   private static function guestToken($user_data, $embed_ids) {

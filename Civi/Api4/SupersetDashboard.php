@@ -21,8 +21,10 @@ class SupersetDashboard extends Generic\DAOEntity {
 
   public static function permissions() {
     return [
-      'default'    => ['administer CiviCRM', 'administer superset dashboards'],
-      'guestToken' => ['list superset dashboards'],
+      'meta' => ['access superset dashboards'],
+      'default' => ['administer superset'],
+      'get' => ['access superset dashboards'],
+      'guestToken' => ['access superset dashboards'],
     ];
   }
 
