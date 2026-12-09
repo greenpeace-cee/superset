@@ -3,6 +3,7 @@
 namespace Civi\Superset;
 
 use CRM_Superset_ExtensionUtil as E;
+use Civi\Crypto\Exception\CryptoException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Exception\GuzzleException;
@@ -88,20 +89,45 @@ class SupersetClient {
     $username = (string) $settings->get('superset_username');
     $cacheKey = 'superset_access_token_' . md5($this->apiUrl . "\n" . $username);
     $cache = \Civi::cache('long');
-    $accessToken = $refresh ? NULL : $cache->get($cacheKey);
+    // The token is a credential: like the password, it is cached encrypted if
+    // CRED keys are set.
+    $crypto = \Civi::service('crypto.token');
+    $accessToken = NULL;
+    $cached = $refresh ? NULL : $cache->get($cacheKey);
+    if ($cached) {
+      try {
+        $accessToken = $crypto->decrypt($cached);
+      }
+      catch (CryptoException $e) {
+        // Encrypted with a key that is gone: log in again.
+      }
+    }
     if (!$accessToken) {
       $response = $this->send('POST', 'security/login', [
         'json' => [
           'username' => $username,
-          'password' => (string) $settings->get('superset_password'),
+          'password' => self::getPassword(),
           'provider' => 'db',
           'refresh' => FALSE,
         ],
       ]);
       $accessToken = $this->readJson($response, 'security/login', 'access_token');
-      $cache->set($cacheKey, $accessToken, self::ACCESS_TOKEN_TTL);
+      $cache->set($cacheKey, $crypto->encrypt($accessToken, 'CRED'), self::ACCESS_TOKEN_TTL);
     }
     return $accessToken;
+  }
+
+  /**
+   * The password setting, decrypted. A plain-text value (e.g. set in
+   * civicrm.settings.php) is used as it is.
+   */
+  private static function getPassword(): string {
+    try {
+      return \Civi::service('crypto.token')->decrypt((string) \Civi::settings()->get('superset_password'));
+    }
+    catch (CryptoException $e) {
+      throw new \CRM_Core_Exception(E::ts('The Superset password cannot be decrypted. Check the encryption keys or enter the password again.'), 0, [], $e);
+    }
   }
 
   private function send(string $method, string $path, array $options): ResponseInterface {

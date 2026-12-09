@@ -29,7 +29,7 @@ class CRM_Superset_GuestTokenTest extends CRM_Superset_Test_SupersetTestCase {
     Civi::settings()->set('superset_base_url', self::$superset->getUrl());
     Civi::settings()->revert('superset_api_url');
     Civi::settings()->set('superset_username', 'civicrm-service');
-    Civi::settings()->set('superset_password', 'service-password');
+    Civi::settings()->set('superset_password', Civi::service('crypto.token')->encrypt('service-password', 'CRED'));
   }
 
   public function testRequestsTokenForOneDashboard(): void {
@@ -113,6 +113,45 @@ class CRM_Superset_GuestTokenTest extends CRM_Superset_Test_SupersetTestCase {
       'GET /api/v1/security/csrf_token/',
       'POST /api/v1/security/guest_token/',
     ], self::routes(self::$superset->getRequests()));
+  }
+
+  public function testCachesAccessTokenEncrypted(): void {
+    $dashboard = $this->createDashboard('Events', ['access CiviEvent']);
+    $this->logInAs(['access superset dashboards', 'access CiviEvent']);
+
+    SupersetDashboard::guestToken()->setId($dashboard['id'])->execute();
+
+    // The cache key of SupersetClient::getAccessToken().
+    $cached = Civi::cache('long')->get('superset_access_token_' . md5(self::$superset->getUrl() . "\ncivicrm-service"));
+    $this->assertIsString($cached);
+    $this->assertStringNotContainsString(FakeSuperset::ACCESS_TOKEN, $cached);
+    $this->assertSame(FakeSuperset::ACCESS_TOKEN, Civi::service('crypto.token')->decrypt($cached));
+  }
+
+  public function testLogsInAgainWhenCachedTokenCannotBeDecrypted(): void {
+    $keyId = Civi::service('crypto.registry')->findKey('CRED')['id'];
+    $stale = str_replace($keyId, 'missing-key', Civi::service('crypto.token')->encrypt('stale-access-token', 'CRED'));
+    // The cache key of SupersetClient::getAccessToken().
+    Civi::cache('long')->set('superset_access_token_' . md5(self::$superset->getUrl() . "\ncivicrm-service"), $stale);
+    $dashboard = $this->createDashboard('Events', ['access CiviEvent']);
+    $this->logInAs(['access superset dashboards', 'access CiviEvent']);
+
+    $result = SupersetDashboard::guestToken()->setId($dashboard['id'])->execute();
+
+    $this->assertSame(FakeSuperset::GUEST_TOKEN, $result->single()['guest_token']);
+    $this->assertSame('POST /api/v1/security/login', self::routes(self::$superset->getRequests())[0]);
+  }
+
+  public function testUndecryptablePasswordThrows(): void {
+    $keyId = Civi::service('crypto.registry')->findKey('CRED')['id'];
+    $token = Civi::service('crypto.token')->encrypt('service-password', 'CRED');
+    Civi::settings()->set('superset_password', str_replace($keyId, 'missing-key', $token));
+    $dashboard = $this->createDashboard('Events', ['access CiviEvent']);
+    $this->logInAs(['access superset dashboards', 'access CiviEvent']);
+
+    $this->expectException(CRM_Core_Exception::class);
+    $this->expectExceptionMessage('The Superset password cannot be decrypted.');
+    SupersetDashboard::guestToken()->setId($dashboard['id'])->execute();
   }
 
   public function testLogsInAgainWhenAccessTokenIsRejected(): void {

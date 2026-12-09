@@ -84,6 +84,28 @@ function superset_civicrm_permission(&$permissions): void {
 }
 
 /**
+ * Implements hook_civicrm_cryptoRotateKey().
+ *
+ * Encrypts the stored Superset password with the current CRED key.
+ */
+function superset_civicrm_cryptoRotateKey($tag, $log): void {
+  if ($tag !== 'CRED') {
+    return;
+  }
+  if (Civi::settings()->getMandatory('superset_password') !== NULL) {
+    $log->warning('The settings override for superset_password cannot be changed automatically.');
+  }
+  $password = Civi::settings()->getExplicit('superset_password');
+  if (!empty($password)) {
+    $newValue = Civi::service('crypto.token')->rekey($password, 'CRED');
+    if ($newValue !== NULL) {
+      Civi::settings()->set('superset_password', $newValue);
+      $log->info('Updated superset_password');
+    }
+  }
+}
+
+/**
  * Implements hook_civicrm_permissionList().
  *
  * Adds a virtual permission `@superset:<id>` for each dashboard, e.g. for its

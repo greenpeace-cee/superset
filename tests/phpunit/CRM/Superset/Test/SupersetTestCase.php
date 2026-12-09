@@ -27,6 +27,8 @@ abstract class CRM_Superset_Test_SupersetTestCase extends TestCase implements He
   }
 
   public function tearDown(): void {
+    // Pages and test forms leave their URL parameters behind.
+    $_GET = $_REQUEST = [];
     CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
     CRM_Core_Session::singleton()->set('userID', NULL);
     parent::tearDown();
@@ -62,6 +64,30 @@ abstract class CRM_Superset_Test_SupersetTestCase extends TestCase implements He
     CRM_Core_Session::singleton()->set('userID', $contactId);
     CRM_Core_Config::singleton()->userPermissionClass->permissions = $permissions;
     return $contactId;
+  }
+
+  /**
+   * Render a page through its route, as the logged-in user.
+   *
+   * @param string $path
+   * @param array $query
+   *
+   * @return string
+   *   The page's HTML.
+   * @throws \CRM_Core_Exception
+   *   When access is denied.
+   */
+  protected function renderPage(string $path, array $query = []): string {
+    $_GET = $_REQUEST = ['q' => $path] + $query;
+    $_SERVER['REQUEST_URI'] = '/' . $path . ($query ? '?' . http_build_query($query) : '');
+    ob_start();
+    try {
+      CRM_Core_Invoke::_invoke(explode('/', $path));
+    }
+    finally {
+      $html = ob_get_clean();
+    }
+    return $html;
   }
 
   /**

@@ -6,4 +6,10 @@
     <title>SupersetDashboards</title>
     <access_arguments>access superset dashboards</access_arguments>
   </item>
+  <item>
+    <path>civicrm/admin/setting/superset</path>
+    <page_callback>CRM_Superset_Form_Settings</page_callback>
+    <title>Superset Settings</title>
+    <access_arguments>administer superset</access_arguments>
+  </item>
 </menu>
