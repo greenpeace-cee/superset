@@ -1,4 +1,23 @@
 {
     "name": "greenpeace-cee/superset",
-    "type": "civicrm-ext"
+    "type": "civicrm-ext",
+    "license": "AGPL-3.0",
+    "require": {
+        "civicrm/composer-downloads-plugin": "^4.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "civicrm/composer-downloads-plugin": true
+        }
+    },
+    "extra": {
+        "downloads": {
+            "superset-embedded-sdk": {
+                "version": "0.3.0",
+                "url": "https://registry.npmjs.org/@superset-ui/embedded-sdk/-/embedded-sdk-{$version}.tgz",
+                "path": "packages/superset-embedded-sdk",
+                "ignore": ["dist", "lib", "bundle/*.map"]
+            }
+        }
+    }
 }

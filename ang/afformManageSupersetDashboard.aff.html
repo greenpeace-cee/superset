@@ -1,8 +1,9 @@
 <af-form ctrl="afform">
-  <af-entity type="SupersetDashboard" name="SupersetDashboard1" label="Superset Dashboard 1" actions="{create: true, update: true}" security="FBAC" url-autofill="1" />
+  <af-entity type="SupersetDashboard" name="SupersetDashboard1" label="Superset Dashboard" actions="{create: true, update: true}" security="RBAC" url-autofill="1" />
   <fieldset af-fieldset="SupersetDashboard1" class="af-container">
-    <af-field name="title" defn="{required: true, input_attrs: {}, help_pre: 'Human-readable title for the dashboard in CiviCRM'}" />
-    <af-field name="embed_id" defn="{help_pre: 'Obtain this value by opening a Dashboard in Superset and navigating to Hamburger menu > Embed dashboard', input_attrs: {}}" />
+    <af-field name="title" />
+    <af-field name="embed_id" defn="{help_post: 'In Superset, open the dashboard and choose Embed dashboard from its menu.'}" />
+    <af-field name="permission" defn="{help_post: 'Users with &quot;access superset dashboards&quot; and any of these permissions may view the dashboard. Users with &quot;view all superset dashboards&quot; see every dashboard.'}" />
   </fieldset>
   <button class="af-button btn btn-primary" crm-icon="fa-check" ng-click="afform.submit()" ng-if="afform.showSubmitButton">Save</button>
 </af-form>

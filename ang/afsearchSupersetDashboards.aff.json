@@ -1,0 +1,14 @@
+{
+  "type": "search",
+  "title": "Superset Dashboards",
+  "icon": "fa-bar-chart",
+  "server_route": "civicrm/superset/dashboards",
+  "permission": [
+    "access superset dashboards"
+  ],
+  "navigation": {
+    "parent": "Reports",
+    "label": "Superset Dashboards",
+    "weight": 0
+  }
+}
