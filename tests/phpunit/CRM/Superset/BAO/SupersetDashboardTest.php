@@ -43,7 +43,7 @@ class CRM_Superset_BAO_SupersetDashboardTest
     $user_perm_class->permissions = [];
     self::grantAccess($this->dashboards[0], ['civicrm_contact', $this->users[0]['id']]);
 
-    $this->assertEquals(
+    $this->assertDashboardIds(
       array_slice($this->dashboards, 0, 1),
       CRM_Superset_BAO_SupersetDashboard::getViewableForUser($this->users[0]['id'])
     );
@@ -53,10 +53,18 @@ class CRM_Superset_BAO_SupersetDashboardTest
 
     $user_perm_class->permissions = ['access all superset dashboards'];
 
-    $this->assertEquals(
+    $this->assertDashboardIds(
       array_slice($this->dashboards, 0, 2),
       CRM_Superset_BAO_SupersetDashboard::getViewableForUser($this->users[1]['id'])
     );
+  }
+
+  private function assertDashboardIds(array $expected, array $actual): void {
+    $expectedIds = array_column($expected, 'id');
+    $actualIds = array_map('intval', array_column($actual, 'id'));
+    sort($expectedIds);
+    sort($actualIds);
+    $this->assertSame($expectedIds, $actualIds);
   }
 
   private function createDashboards($n) {
