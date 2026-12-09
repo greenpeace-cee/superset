@@ -12,6 +12,11 @@ return [
     'log' => TRUE,
     'label_field' => 'title',
   ],
+  'getPaths' => fn() => [
+    'view' => 'civicrm/superset/dashboard?id=[id]',
+    'add' => 'civicrm/superset/dashboard/manage',
+    'update' => 'civicrm/superset/dashboard/manage#?SupersetDashboard1=[id]',
+  ],
   'getFields' => fn() => [
     'id' => [
       'title' => E::ts('ID'),
