@@ -12,6 +12,10 @@ class CRM_Superset_Test_FakeSuperset {
 
   public const GUEST_TOKEN = 'fake-guest-token';
 
+  public const CSRF_TOKEN = 'fake-csrf-token';
+
+  public const SESSION_COOKIE = 'session=fake-session';
+
   /**
    * @var resource
    */
@@ -56,13 +60,16 @@ class CRM_Superset_Test_FakeSuperset {
   }
 
   /**
-   * Clear recorded requests and answer login and guest token requests successfully.
+   * Clear recorded requests and answer login, CSRF and guest token requests successfully.
    */
   public function reset(): void {
     @unlink($this->dir . '/requests.jsonl');
     @unlink($this->dir . '/routes.json');
     $this->respond('POST', '/api/v1/security/login', 200, ['access_token' => self::ACCESS_TOKEN]);
-    $this->respond('POST', '/api/v1/security/guest_token', 200, ['token' => self::GUEST_TOKEN]);
+    $this->respond('GET', '/api/v1/security/csrf_token/', 200, ['result' => self::CSRF_TOKEN], [
+      'Set-Cookie' => self::SESSION_COOKIE . '; Path=/; HttpOnly',
+    ]);
+    $this->respond('POST', '/api/v1/security/guest_token/', 200, ['token' => self::GUEST_TOKEN]);
   }
 
   /**
@@ -81,14 +88,42 @@ class CRM_Superset_Test_FakeSuperset {
    *   Additional response headers, name => value.
    */
   public function respond(string $method, string $path, int $status, $body, array $headers = []): void {
+    $this->updateRoute($method, $path, function (array $route) use ($status, $body, $headers) {
+      return ['once' => [], 'response' => self::response($status, $body, $headers)];
+    });
+  }
+
+  /**
+   * Answer the next request with this method and path once with this response.
+   *
+   * Responses set this way are used in order, before the one set by respond().
+   *
+   * @param string $method
+   * @param string $path
+   * @param int $status
+   * @param array|string $body
+   * @param array $headers
+   */
+  public function respondOnce(string $method, string $path, int $status, $body, array $headers = []): void {
+    $this->updateRoute($method, $path, function (array $route) use ($status, $body, $headers) {
+      $route['once'][] = self::response($status, $body, $headers);
+      return $route;
+    });
+  }
+
+  private function updateRoute(string $method, string $path, callable $update): void {
     $file = $this->dir . '/routes.json';
     $routes = file_exists($file) ? json_decode(file_get_contents($file), TRUE) : [];
-    $routes["$method $path"] = [
+    $routes["$method $path"] = $update($routes["$method $path"] ?? ['once' => [], 'response' => NULL]);
+    file_put_contents($file, json_encode($routes));
+  }
+
+  private static function response(int $status, $body, array $headers): array {
+    return [
       'status' => $status,
       'headers' => $headers + ['Content-Type' => 'application/json; charset=utf-8'],
       'body' => is_array($body) ? json_encode($body) : $body,
     ];
-    file_put_contents($file, json_encode($routes));
   }
 
   /**

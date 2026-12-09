@@ -1,7 +1,3 @@
-async function fetchGuestToken () {
-  const guestTokenResult = await CRM.api4("SupersetDashboard", "guestToken");
-  return guestTokenResult[0].guest_token;
-}
 
 window.onload = () => {
   const { SUPERSET_BASE_URL } = CRM.vars.superset;
@@ -12,6 +8,7 @@ window.onload = () => {
   CRM.$("a.superset-dashboard-link").click(async (event) => {
     event.preventDefault();
 
+    const dashboardID = Number(event.target.getAttribute("data-dashboard-id"));
     const embedID = event.target.getAttribute("data-dashboard-embed-id");
     const title = event.target.getAttribute("data-dashboard-title");
 
@@ -23,7 +20,10 @@ window.onload = () => {
         filters: { expanded: false },
         hideTitle: true,
       },
-      fetchGuestToken,
+      fetchGuestToken: async () => {
+        const result = await CRM.api4("SupersetDashboard", "guestToken", { id: dashboardID });
+        return result[0].guest_token;
+      },
       id: embedID,
       mountPoint: document.querySelector("div#superset_dashboard_popup dialog #popup_content"),
       supersetDomain: SUPERSET_BASE_URL,

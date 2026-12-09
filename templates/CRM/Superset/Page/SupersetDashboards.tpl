@@ -20,6 +20,7 @@
             {if $dashboard.viewable}
               <a
                 class="superset-dashboard-link"
+                data-dashboard-id="{$dashboard.id}"
                 data-dashboard-embed-id="{$dashboard.embed_id}"
                 data-dashboard-title="{$dashboard.title}"
                 href=""

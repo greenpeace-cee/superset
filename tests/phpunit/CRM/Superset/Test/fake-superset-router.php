@@ -13,8 +13,13 @@ file_put_contents($dir . '/requests.jsonl', json_encode([
 ]) . "\n", FILE_APPEND);
 
 $routes = json_decode(file_get_contents($dir . '/routes.json'), TRUE);
-$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$response = $routes[$_SERVER['REQUEST_METHOD'] . ' ' . $path] ?? [
+$key = $_SERVER['REQUEST_METHOD'] . ' ' . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$response = NULL;
+if (isset($routes[$key])) {
+  $response = array_shift($routes[$key]['once']) ?? $routes[$key]['response'];
+  file_put_contents($dir . '/routes.json', json_encode($routes));
+}
+$response = $response ?? [
   'status' => 404,
   'headers' => ['Content-Type' => 'application/json; charset=utf-8'],
   'body' => json_encode(['message' => 'Not found']),

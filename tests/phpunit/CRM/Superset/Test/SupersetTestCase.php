@@ -22,13 +22,8 @@ abstract class CRM_Superset_Test_SupersetTestCase extends TestCase implements He
 
   public function setUp(): void {
     parent::setUp();
-    // The guest token action keeps its HTTP client and Superset access token
-    // in static properties.
-    $reset = function () {
-      self::$access_token = NULL;
-      self::$http_client = NULL;
-    };
-    \Closure::bind($reset, NULL, \Civi\Api4\SupersetGuestTokenAction::class)();
+    // The Superset access token is cached across requests.
+    \Civi::cache('long')->clear();
   }
 
   public function tearDown(): void {
